@@ -3,6 +3,7 @@
 #   confirm (typed DESTROY)  ->  gate (yes in Slack)  ->  destroy  ->  history
 #
 # Save it as .github/workflows/terraform-destroy.yml in your BAM_11.6 repo.
+# Secrets:   AWS_ROLE_ARN, SLACK_BOT_TOKEN
 
 name: Terraform Destroy with Slack Gate
 
@@ -50,6 +51,9 @@ jobs:
         name: Terraform Destroy
         runs-on: ubuntu-24.04
         needs: gate
+        permissions:
+            contents: read
+            id-token: write
 
         steps:
             - name: Checkout
@@ -58,8 +62,7 @@ jobs:
             - name: Configure AWS Credentials
               uses: aws-actions/configure-aws-credentials@v6.3.3
               with:
-                  aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-                  aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+                  role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
                   aws-region: us-east-1
 
             - name: Setup Terraform

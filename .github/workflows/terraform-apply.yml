@@ -3,7 +3,7 @@
 #   plan  ->  gate (waits for yes in Slack)  ->  apply  ->  history (always posts)
 #
 # Save it as .github/workflows/terraform-apply.yml in your BAM_11.6 repo.
-# Secrets:   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, SLACK_BOT_TOKEN
+# Secrets:   AWS_ROLE_ARN, SLACK_BOT_TOKEN
 # Variables: SLACK_CHANNEL_ID, SLACK_APPROVER_IDS
 
 name: Terraform Apply with Slack Gate
@@ -14,7 +14,7 @@ on:
             - main
     workflow_dispatch:
 
-# SECURITY: the GitHub token can read this repo and nothing else.
+# Jobs that use AWS also request an OIDC token.
 permissions:
     contents: read
 
@@ -32,6 +32,9 @@ jobs:
     plan:
         name: Terraform Plan
         runs-on: ubuntu-24.04
+        permissions:
+            contents: read
+            id-token: write
         outputs:
             # Hands the one-line summary to the gate job, which runs on another runner.
             summary: ${{ steps.summary.outputs.summary }}
@@ -47,8 +50,7 @@ jobs:
             - name: Configure AWS Credentials
               uses: aws-actions/configure-aws-credentials@v6.3.3
               with:
-                  aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-                  aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+                  role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
                   aws-region: us-east-1
 
             - name: Setup Terraform
@@ -102,6 +104,9 @@ jobs:
         name: Terraform Apply
         runs-on: ubuntu-24.04
         needs: gate # no yes in Slack, no apply
+        permissions:
+            contents: read
+            id-token: write
 
         steps:
             - name: Checkout
@@ -110,8 +115,7 @@ jobs:
             - name: Configure AWS Credentials
               uses: aws-actions/configure-aws-credentials@v6.3.3
               with:
-                  aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-                  aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+                  role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
                   aws-region: us-east-1
 
             - name: Setup Terraform
