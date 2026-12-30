@@ -47,6 +47,15 @@ jobs:
             - name: Post Trigger to Slack
               run: python3 scripts/slack_gate.py notify --message "Pipeline triggered"
 
+            - name: Check AWS Role Secret
+              env:
+                  AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+              run: |
+                  if [[ -z "${AWS_ROLE_ARN//[[:space:]]/}" ]]; then
+                      echo "::error::Set the AWS_ROLE_ARN repository secret to the role_arn output from the OIDC bootstrap."
+                      exit 1
+                  fi
+
             - name: Configure AWS Credentials
               uses: aws-actions/configure-aws-credentials@v6.3.3
               with:
@@ -111,6 +120,15 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v7
+
+            - name: Check AWS Role Secret
+              env:
+                  AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+              run: |
+                  if [[ -z "${AWS_ROLE_ARN//[[:space:]]/}" ]]; then
+                      echo "::error::Set the AWS_ROLE_ARN repository secret to the role_arn output from the OIDC bootstrap."
+                      exit 1
+                  fi
 
             - name: Configure AWS Credentials
               uses: aws-actions/configure-aws-credentials@v6.3.3
