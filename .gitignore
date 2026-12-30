@@ -1,2 +1,7 @@
 notes.txt
-.oidc-bootstrap/
+.oidc-bootstrap/*
+!.oidc-bootstrap/oidc.tf
+.terraform/
+*.tfstate
+*.tfstate.*
+/tfplan

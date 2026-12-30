@@ -1,11 +1,13 @@
 ## AWS credentials for GitHub Actions
 
-Run the one-time [OIDC bootstrap](oidc.tf) with local AWS credentials from a dedicated Terraform directory. Keep its state separate from the workload that the apply and destroy workflows manage. The bootstrap expects the `token.actions.githubusercontent.com` IAM provider with the `sts.amazonaws.com` audience.
+The apply and destroy workflows manage the VPC in the repository root. They share the state at `s3://rumo-state-bucket/wk11/vpc.tfstate` and use S3 state locking.
 
-After the bootstrap has created the role, run this from the bootstrap directory to save its ARN in the GitHub Actions repository secret the workflows use.
+Run the one-time [OIDC bootstrap](.oidc-bootstrap/oidc.tf) from `.oidc-bootstrap/` with local AWS credentials. It uses its own local state and expects the `token.actions.githubusercontent.com` IAM provider with the `sts.amazonaws.com` audience.
+
+After the bootstrap has created the role, run this from the repository root to save its ARN in the GitHub Actions repository secret the workflows use.
 
 ```bash
-terraform output -raw role_arn | gh secret set AWS_ROLE_ARN --repo rossislike/github-actions-w-slack
+terraform -chdir=.oidc-bootstrap output -raw role_arn | gh secret set AWS_ROLE_ARN --repo rossislike/github-actions-w-slack
 ```
 
 If the credential step shows `aws-region` and `audience` but omits `role-to-assume`, check **Settings → Secrets and variables → Actions → Repository secrets** for `AWS_ROLE_ARN`.
